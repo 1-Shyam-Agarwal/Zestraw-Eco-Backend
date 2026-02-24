@@ -1,0 +1,1 @@
+const recaptchaResponse = grecaptcha.getResponse(recaptchaWidgetId);

@@ -42,6 +42,62 @@ exports.register = async (req, res, next) => {
     }
 };
 
+// @desc    Phone auth (create or login using phone number)
+// @route   POST /api/auth/phone
+// @access  Public (frontend must verify OTP with Firebase)
+exports.phoneAuth = async (req, res, next) => {
+    try {
+        const { phoneNumber, fullName, accountType } = req.body;
+
+        if (!phoneNumber) {
+            return res.status(400).json({ success: false, error: 'Phone number is required' });
+        }
+
+        let user = await User.findOne({ phoneNumber }).select('+password');
+
+        // If user exists, return token
+        if (user) {
+            const token = user.getSignedJwtToken();
+            return res.status(200).json({ 
+                success: true, 
+                token, 
+                data: { 
+                    fullName: user.fullName, 
+                    phoneNumber: user.phoneNumber, 
+                    accountType: user.accountType,
+                    id: user._id
+                } 
+            });
+        }
+
+        // Create a new user with random password
+        const randomPassword = Math.random().toString(36).slice(2, 10) + '!Z';
+
+        const newUser = await User.create({
+            fullName: fullName,
+            phoneNumber: phoneNumber,
+            password: randomPassword,
+            accountType: accountType || 'retail'
+        });
+
+        const token = newUser.getSignedJwtToken();
+        return res.status(201).json({ 
+            success: true, 
+            token, 
+            data: { 
+                fullName: newUser.fullName, 
+                phoneNumber: newUser.phoneNumber, 
+                accountType: newUser.accountType,
+                id: newUser._id
+            } 
+        });
+
+    } catch (error) {
+        console.error('Phone auth error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+}
+
 // @desc    Login user
 // @route   POST /api/auth/login
 // @access  Public
@@ -414,3 +470,8 @@ exports.getMe = async (req, res, next) => {
         res.status(500).json({ success: false, error: error.message });
     }
 };
+
+// Add phone number registration logic here
+// Example: const phoneNumber = req.body.phoneNumber;
+// Validate and register the user with Firebase
+// ...
