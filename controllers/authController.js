@@ -77,7 +77,8 @@ exports.login = async (req, res, next) => {
             data: {
                 fullName: user.fullName,
                 email: user.email,
-                accountType: user.accountType
+                accountType: user.accountType,
+                shippingAddress: user.shippingAddress
             }
         });
 
@@ -299,6 +300,117 @@ exports.resetPassword = async (req, res, next) => {
         });
     } catch (error) {
         console.error('Reset password error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// @desc    Update password
+// @route   PUT /api/auth/update-password
+// @access  Private
+exports.updatePassword = async (req, res, next) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({ success: false, error: 'Please provide current and new passwords' });
+        }
+
+        const user = await User.findById(req.user.id).select('+password');
+
+        if (!user) {
+            return res.status(404).json({ success: false, error: 'User not found' });
+        }
+
+        // Check current password
+        const isMatch = await user.matchPassword(currentPassword);
+        if (!isMatch) {
+            return res.status(401).json({ success: false, error: 'Incorrect current password' });
+        }
+
+        // Set new password
+        user.password = newPassword;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: 'Password updated successfully'
+        });
+    } catch (error) {
+        console.error('Update password error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// @desc    Update user profile
+// @route   PUT /api/auth/update-profile
+// @access  Private
+exports.updateProfile = async (req, res, next) => {
+    try {
+        const { fullName, shippingAddress } = req.body;
+
+        const updateData = {};
+        if (fullName) updateData.fullName = fullName;
+        if (shippingAddress) updateData.shippingAddress = shippingAddress;
+
+        const user = await User.findByIdAndUpdate(
+            req.user.id,
+            updateData,
+            { new: true, runValidators: true }
+        );
+
+        res.status(200).json({
+            success: true,
+            data: {
+                fullName: user.fullName,
+                email: user.email,
+                accountType: user.accountType,
+                shippingAddress: user.shippingAddress
+            }
+        });
+    } catch (error) {
+        console.error('Update profile error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// @desc    Update shipping address
+// @route   PUT /api/auth/update-address
+// @access  Private
+exports.updateShippingAddress = async (req, res, next) => {
+    try {
+        const { address, city, state, zip } = req.body;
+
+        const user = await User.findByIdAndUpdate(
+            req.user.id,
+            {
+                shippingAddress: { address, city, state, zip }
+            },
+            { new: true, runValidators: true }
+        );
+
+        res.status(200).json({
+            success: true,
+            data: user
+        });
+    } catch (error) {
+        console.error('Update address error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+// @desc    Get current logged in user
+// @route   GET /api/auth/me
+// @access  Private
+exports.getMe = async (req, res, next) => {
+    try {
+        const user = await User.findById(req.user.id);
+
+        res.status(200).json({
+            success: true,
+            data: user
+        });
+    } catch (error) {
+        console.error('Get me error:', error);
         res.status(500).json({ success: false, error: error.message });
     }
 };

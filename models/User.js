@@ -33,7 +33,13 @@ const userSchema = new mongoose.Schema({
     },
 
     resetPasswordToken: String,
-    resetPasswordExpire: Date
+    resetPasswordExpire: Date,
+    shippingAddress: {
+        address: String,
+        city: String,
+        state: String,
+        zip: String
+    }
 });
 
 // Encrypt password using bcrypt

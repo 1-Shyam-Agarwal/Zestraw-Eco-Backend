@@ -18,7 +18,7 @@ app.use(express.json());
 
 // Enable CORS
 const options = {
-    origin: process.env.FRONTEND_URL,
+    origin: '*',
 }
 app.use(cors(options));
 
@@ -29,6 +29,13 @@ if (process.env.NODE_ENV === 'development') {
 
 // Auth Routes
 app.use('/api/auth', require('./routes/authRoutes'));
+
+
+// Product Routes
+app.use('/api/products', require('./routes/productRoutes'));
+
+// Order Routes
+app.use('/api/orders', require('./routes/orderRoutes'));
 
 // Health Check Route
 app.get('/', (req, res) => {
