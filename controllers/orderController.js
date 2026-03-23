@@ -85,3 +85,51 @@ exports.getMyOrders = async (req, res) => {
         });
     }
 };
+
+// @desc    Get all orders (Admin)
+// @route   GET /api/orders
+// @access  Private/Admin
+exports.getAllOrders = async (req, res) => {
+    try {
+        const orders = await Order.find({}).populate('user', 'fullName phoneNumber email').sort({ createdAt: -1 });
+        res.status(200).json({
+            success: true,
+            count: orders.length,
+            data: orders
+        });
+    } catch (error) {
+        console.error('Get all orders error:', error);
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+};
+
+// @desc    Update order status (Admin)
+// @route   PUT /api/orders/:id/status
+// @access  Private/Admin
+exports.updateOrderStatus = async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id);
+
+        if (!order) {
+            return res.status(404).json({ success: false, error: 'Order not found' });
+        }
+
+        order.status = req.body.status || order.status;
+
+        const updatedOrder = await order.save();
+
+        res.status(200).json({
+            success: true,
+            data: updatedOrder
+        });
+    } catch (error) {
+        console.error('Update order status error:', error);
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+};

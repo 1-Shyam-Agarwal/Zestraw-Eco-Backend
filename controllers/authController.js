@@ -8,17 +8,24 @@ const sendEmail = require('../utils/sendEmail');
 // @access  Public
 exports.register = async (req, res, next) => {
     try {
-        const { fullName, email, password, accountType } = req.body;
+        const { fullName, email, password, accountType, phoneNumber } = req.body;
 
-        // Validation
-        if (!fullName || !email || !password || !accountType) {
-            return res.status(400).json({ success: false, error: 'Please provide all required fields' });
+        // Validation - Email is optional, Phone is mandatory
+        if (!fullName || !password || !accountType || !phoneNumber) {
+            return res.status(400).json({ success: false, error: 'Please provide all required fields (Name, Phone Number, Password, Account Type)' });
         }
 
-        // Check if user already exists
-        const userExists = await User.findOne({ email });
+        // Check if user already exists (Phone is mandatory, Email is checked only if provided)
+        const query = { $or: [{ phoneNumber }] };
+        if (email) {
+            query.$or.push({ email });
+        }
+
+        const userExists = await User.findOne(query);
+
         if (userExists) {
-            return res.status(409).json({ success: false, error: 'User already exists with this email' });
+            const field = userExists.phoneNumber === phoneNumber ? 'Phone number' : 'Email';
+            return res.status(409).json({ success: false, error: `${field} already exists` });
         }
 
         // Create user
@@ -26,7 +33,8 @@ exports.register = async (req, res, next) => {
             fullName,
             email,
             password,
-            accountType
+            accountType,
+            phoneNumber
         });
 
         res.status(201).json({
@@ -47,15 +55,20 @@ exports.register = async (req, res, next) => {
 // @access  Public
 exports.login = async (req, res, next) => {
     try {
-        const { email, password } = req.body;
+        const { identifier, password } = req.body;
 
-        // Validate email & password
-        if (!email || !password) {
-            return res.status(400).json({ success: false, error: 'Please provide an email and password' });
+        // Validate identifier & password
+        if (!identifier || !password) {
+            return res.status(400).json({ success: false, error: 'Please provide an email/phone and password' });
         }
 
-        // Check for user
-        const user = await User.findOne({ email }).select('+password');
+        // Check for user (Email or Phone)
+        const user = await User.findOne({
+            $or: [
+                { email: identifier },
+                { phoneNumber: identifier }
+            ]
+        }).select('+password');
 
         if (!user) {
             return res.status(404).json({ success: false, error: 'User is not registered' });
@@ -363,6 +376,7 @@ exports.updateProfile = async (req, res, next) => {
             data: {
                 fullName: user.fullName,
                 email: user.email,
+                phoneNumber: user.phoneNumber,
                 accountType: user.accountType,
                 shippingAddress: user.shippingAddress
             }

@@ -16,12 +16,12 @@ const productSchema = new mongoose.Schema({
         type: String,
         required: [true, 'Please add a category'],
         enum: [
-            'plates',
-            'bowls',
-            'cutlery',
-            'section-plates',
-            'cups',
-            'combo-packs'
+            'Plates',
+            'Bowls',
+            'Cutlery',
+            'Section Plates',
+            'Cups',
+            'ComboPack'
         ]
     },
     sizesAvailable: [{
@@ -39,7 +39,7 @@ const productSchema = new mongoose.Schema({
         required: true
     },
     sustainabilityMetrics: {
-        carbonFootprint: {
+        CO2Emission: {
             type: Number,
             default: 0
         },
@@ -48,6 +48,10 @@ const productSchema = new mongoose.Schema({
             default: 0
         },
         plasticAvoided: {
+            type: Number,
+            default: 0
+        },
+        paraliUsed: {
             type: Number,
             default: 0
         }
@@ -59,7 +63,8 @@ const productSchema = new mongoose.Schema({
             secondaryContent: String
         },
         keyFeatures: [String],
-        technicalSpecifications: [String]
+        technicalSpecifications: [String],
+        "last line": [String]
     },
     faqs: [{
         question: String,
